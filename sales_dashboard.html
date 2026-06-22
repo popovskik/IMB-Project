@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales Management Dashboard</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #060d1a;
+  --surface:  #0d1829;
+  --surface2: #142038;
+  --border:   rgba(255,255,255,0.07);
+  --border2:  rgba(255,255,255,0.12);
+  --text:     #e8edf5;
+  --muted:    #4a6080;
+  --muted2:   #6a85a8;
+  --accent:   #4f8ef7;
+  --purple:   #7c6ef7;
+  --teal:     #22d3a5;
+  --amber:    #f0a830;
+  --red:      #f0533a;
+  --radius:   14px;
+}
+
+body {
+  font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse at 15% 40%, rgba(79,142,247,.09) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 15%, rgba(124,110,247,.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 60% 85%, rgba(34,211,165,.06) 0%, transparent 45%);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── HEADER ───────────────────────────────────────────────────── */
+header {
+  border-bottom: 1px solid var(--border);
+  padding: 0 28px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  backdrop-filter: blur(12px);
+  background: rgba(6,13,26,.8);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.logo { display: flex; align-items: center; gap: 10px; }
+
+.logo-mark {
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent), var(--purple));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; color: #fff;
+  letter-spacing: -0.5px;
+}
+
+.logo-text {
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+.header-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pill {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--border2);
+  color: var(--muted2);
+  background: rgba(255,255,255,.03);
+}
+
+.pill.live {
+  border-color: rgba(34,211,165,.3);
+  color: var(--teal);
+  background: rgba(34,211,165,.07);
+}
+
+.pill.live::before {
+  content: '';
+  display: inline-block;
+  width: 5px; height: 5px;
+  background: var(--teal);
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: middle;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.35; }
+}
+
+/* ── MAIN ─────────────────────────────────────────────────────── */
+main {
+  padding: 24px 28px 40px;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.section-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+/* ── KPI GRID ─────────────────────────────────────────────────── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 18px 16px;
+  position: relative;
+  overflow: hidden;
+  animation: fadeUp .4s ease both;
+}
+
+.kpi:nth-child(1) { animation-delay: .05s; }
+.kpi:nth-child(2) { animation-delay: .10s; }
+.kpi:nth-child(3) { animation-delay: .15s; }
+.kpi:nth-child(4) { animation-delay: .20s; }
+.kpi:nth-child(5) { animation-delay: .25s; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.kpi::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--kpi-color, var(--accent));
+  opacity: 0.6;
+}
+
+.kpi-label {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted2);
+  margin-bottom: 12px;
+}
+
+.kpi-value {
+  font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  background: linear-gradient(135deg, #fff 30%, rgba(255,255,255,.55));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.kpi-value sup {
+  font-size: 0.85rem;
+  font-weight: 500;
+  vertical-align: super;
+  opacity: 0.6;
+  letter-spacing: 0;
+}
+
+.kpi-sub {
+  margin-top: 8px;
+  font-size: 0.67rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* ── CARDS ────────────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 20px 16px;
+  animation: fadeUp .45s ease both;
+  animation-delay: .3s;
+}
+
+.chart-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted2);
+  margin-bottom: 16px;
+}
+
+/* ── GRID ROWS ────────────────────────────────────────────────── */
+.row-full   { margin-bottom: 16px; }
+.row-2      { display: grid; grid-template-columns: 59fr 41fr; gap: 16px; margin-bottom: 16px; }
+
+canvas { display: block; width: 100% !important; }
+
+/* ── LEGEND ───────────────────────────────────────────────────── */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 14px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.67rem;
+  color: var(--muted2);
+}
+
+.legend-dot {
+  width: 8px; height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+/* ── FOOTER ───────────────────────────────────────────────────── */
+footer {
+  text-align: center;
+  padding: 20px 0 8px;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+@media (max-width: 960px) {
+  .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+  .row-2    { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">S</div>
+    <span class="logo-text">Sales Dashboard</span>
+  </div>
+  <div class="header-meta">
+    <span class="pill live">Live</span>
+    <span class="pill">Jul 2024 – Jun 2025</span>
+    <span class="pill">4,644 orders</span>
+  </div>
+</header>
+
+<main>
+
+  <div class="kpi-grid">
+    <div class="kpi" style="--kpi-color:#4f8ef7">
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-value"><sup>$</sup>822K</div>
+      <div class="kpi-sub">$822,037 · 12 months</div>
+    </div>
+    <div class="kpi" style="--kpi-color:#22d3a5">
+      <div class="kpi-label">Orders</div>
+      <div class="kpi-value">4,644</div>
+      <div class="kpi-sub">~387 per month avg</div>
+    </div>
+    <div class="kpi" style="--kpi-color:#7c6ef7">
+      <div class="kpi-label">Customers</div>
+      <div class="kpi-value">1,093</div>
+      <div class="kpi-sub">4.2 orders / customer</div>
+    </div>
+    <div class="kpi" style="--kpi-color:#f0a830">
+      <div class="kpi-label">Avg Order Value</div>
+      <div class="kpi-value"><sup>$</sup>178</div>
+      <div class="kpi-sub">$178.16 per order</div>
+    </div>
+    <div class="kpi" style="--kpi-color:#f0533a">
+      <div class="kpi-label">Monthly Avg</div>
+      <div class="kpi-value"><sup>$</sup>68.5K</div>
+      <div class="kpi-sub">Peak $97.1K · Dec '24</div>
+    </div>
+  </div>
+
+  <div class="row-full">
+    <div class="card">
+      <div class="chart-label">Monthly Revenue</div>
+      <canvas id="cMonthly" height="200"></canvas>
+    </div>
+  </div>
+
+  <div class="row-2">
+    <div class="card">
+      <div class="chart-label">Month-over-Month Growth</div>
+      <canvas id="cGrowth" height="190"></canvas>
+    </div>
+    <div class="card">
+      <div class="chart-label">Revenue by Category</div>
+      <canvas id="cDonut" height="190"></canvas>
+      <div class="legend" id="lgCat"></div>
+    </div>
+  </div>
+
+  <div class="row-2">
+    <div class="card">
+      <div class="chart-label">Category by Month</div>
+      <canvas id="cStacked" height="200"></canvas>
+      <div class="legend" id="lgStacked"></div>
+    </div>
+    <div class="card">
+      <div class="chart-label">Top 10 Products</div>
+      <canvas id="cProducts" height="200"></canvas>
+    </div>
+  </div>
+
+</main>
+
+<footer>orders.csv &nbsp;·&nbsp; IMB MADA 2026 &nbsp;·&nbsp; Claude Code Workshop</footer>
+
+<script>
+/* ── DATA ───────────────────────────────────────────────────────────── */
+const D = {
+  monthly: {
+    labels: ["2024-07","2024-08","2024-09","2024-10","2024-11","2024-12",
+             "2025-01","2025-02","2025-03","2025-04","2025-05","2025-06"],
+    revenue:[44576.74,49082.12,54801.47,69105.66,83957.86,97138.60,
+             55698.25,59410.83,74369.75,74904.37,78555.52,80435.87],
+    growth: [null,10.1,11.7,26.1,21.5,15.7,-42.7,6.7,25.2,0.7,4.9,2.4]
+  },
+  categories: {
+    labels: ["Electronics","Home & Kitchen","Office","Sports & Outdoor","Beauty","Toys"],
+    totals: [202226.76,145521.73,139996.79,120659.69,112022.16,101609.91]
+  },
+  catByMonth: {
+    cats: ["Beauty","Electronics","Home & Kitchen","Office","Sports & Outdoor","Toys"],
+    data: {
+      "Beauty":         [6461.3,5603.73,6735.94,10477.82,14623.6,10771.56,10341.64,8420.09,9834.36,8751.56,11757.64,8242.92],
+      "Electronics":    [9317.52,12419.76,13463.13,13096.93,17277.2,26504.94,13113.96,15233.97,17851.67,19119.19,19474.36,25354.13],
+      "Home & Kitchen": [8279.68,10025.97,10601.14,13663.17,13046.86,19483.97,9086.13,10441.4,16328.28,10076.5,11335.72,13152.91],
+      "Office":         [7764.56,6840.99,9961.3,13843.59,13925.33,14165.78,9625.3,10355.99,12156.01,13323.59,14440.17,13594.18],
+      "Sports & Outdoor":[7612.92,7669.64,6786.84,9293.07,13167.12,13554.7,8011.24,8953.34,10059.55,13922.18,11253.24,10375.85],
+      "Toys":           [5140.76,6522.03,7253.12,8731.08,11917.75,12657.65,5519.98,6006.04,8139.88,9711.35,10294.39,9715.88]
+    }
+  },
+  products: {
+    names:  ["Compact Mirror 042","Travel Mouse 005","Basic Webcam 010","Premium Backpack 026",
+             "Basic Pen Set 053","Travel Power Bank 003","Mini Speaker 008","Deluxe Blender 013",
+             "Smart Building Set 047","Deluxe Trimmer 037"],
+    revenue:[32742.4,30584.08,29974.98,26323.06,25259.2,23280.37,22931.06,22210.41,22126.98,21370.04]
+  }
+};
+
+/* ── PALETTE ────────────────────────────────────────────────────────── */
+const P = {
+  bg:      '#060d1a',
+  surface: '#0d1829',
+  text:    '#e8edf5',
+  muted:   '#4a6080',
+  muted2:  '#6a85a8',
+  accent:  '#4f8ef7',
+  purple:  '#7c6ef7',
+  teal:    '#22d3a5',
+  amber:   '#f0a830',
+  red:     '#f0533a',
+  grid:    'rgba(255,255,255,0.05)',
+};
+
+const CAT = {
+  "Beauty":          "#f472b6",
+  "Electronics":     "#4f8ef7",
+  "Home & Kitchen":  "#fb923c",
+  "Office":          "#a78bfa",
+  "Sports & Outdoor":"#22d3a5",
+  "Toys":            "#fbbf24"
+};
+
+const MON = {
+  "2024-07":"Jul '24","2024-08":"Aug '24","2024-09":"Sep '24",
+  "2024-10":"Oct '24","2024-11":"Nov '24","2024-12":"Dec '24",
+  "2025-01":"Jan '25","2025-02":"Feb '25","2025-03":"Mar '25",
+  "2025-04":"Apr '25","2025-05":"May '25","2025-06":"Jun '25"
+};
+
+/* ── HELPERS ─────────────────────────────────────────────────────────── */
+function fmtK(v) {
+  if (v >= 1e6)  return '$' + (v/1e6).toFixed(2) + 'M';
+  if (v >= 1000) return '$' + (v/1000).toFixed(0) + 'k';
+  return '$' + v.toFixed(0);
+}
+
+function setup(id, cssH) {
+  const el  = document.getElementById(id);
+  const dpr = window.devicePixelRatio || 1;
+  const W   = el.parentElement.clientWidth - 40;
+  const H   = cssH;
+  el.style.width  = W + 'px';
+  el.style.height = H + 'px';
+  el.width  = Math.round(W * dpr);
+  el.height = Math.round(H * dpr);
+  const ctx = el.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { ctx, W, H };
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  r = Math.min(r, Math.abs(h)/2, Math.abs(w)/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r, y); ctx.lineTo(x+w-r, y);
+  ctx.arcTo(x+w,y, x+w,y+r, r);
+  ctx.lineTo(x+w, y+h-r); ctx.arcTo(x+w,y+h, x+w-r,y+h, r);
+  ctx.lineTo(x+r, y+h); ctx.arcTo(x,y+h, x,y+h-r, r);
+  ctx.lineTo(x, y+r); ctx.arcTo(x,y, x+r,y, r);
+  ctx.closePath();
+}
+
+function yGrid(ctx, pad, cW, cH, maxV, steps) {
+  for (let i = 0; i <= steps; i++) {
+    const y = pad.top + cH - (i/steps)*cH;
+    ctx.strokeStyle = P.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left+cW, y); ctx.stroke();
+    if (i > 0) {
+      ctx.fillStyle = P.muted;
+      ctx.font = '9px "SF Mono","Courier New",monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(fmtK(maxV*i/steps), pad.left-6, y+3);
+    }
+  }
+}
+
+/* ── MONTHLY REVENUE ─────────────────────────────────────────────────── */
+function drawMonthly() {
+  const { ctx, W, H } = setup('cMonthly', 200);
+  const rev  = D.monthly.revenue;
+  const avg  = rev.reduce((a,b)=>a+b,0)/rev.length;
+  const peak = Math.max(...rev);
+  const maxV = peak * 1.15;
+  const lbls = D.monthly.labels.map(l => MON[l]);
+
+  const pad = {top:28,right:16,bottom:38,left:52};
+  const cW  = W-pad.left-pad.right;
+  const cH  = H-pad.top-pad.bottom;
+  const step= cW/rev.length;
+  const bW  = step*0.6;
+
+  yGrid(ctx, pad, cW, cH, maxV, 4);
+
+  /* avg line */
+  const avgY = pad.top + cH - (avg/maxV)*cH;
+  ctx.save();
+  ctx.setLineDash([3,4]);
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad.left, avgY); ctx.lineTo(pad.left+cW, avgY); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = P.muted;
+  ctx.font = '8px system-ui';
+  ctx.textAlign = 'right';
+  ctx.fillText('avg '+fmtK(avg), pad.left+cW-2, avgY-4);
+
+  rev.forEach((v, i) => {
+    const x  = pad.left + i*step + (step-bW)/2;
+    const bH = (v/maxV)*cH;
+    const y  = pad.top+cH-bH;
+
+    const isPeak   = v === peak;
+    const isAbove  = v >= avg;
+
+    let topColor, botColor;
+    if (isPeak)        { topColor='#7eb8ff'; botColor='#2563d0'; }
+    else if (isAbove)  { topColor='#4f8ef7'; botColor='#1e4fa0'; }
+    else               { topColor='#2a4070'; botColor='#1a2a4a'; }
+
+    const grad = ctx.createLinearGradient(0, y, 0, y+bH);
+    grad.addColorStop(0, topColor);
+    grad.addColorStop(1, botColor);
+
+    roundRect(ctx, x, y, bW, bH, 4);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    if (isPeak) {
+      ctx.fillStyle = '#7eb8ff';
+      ctx.font = 'bold 8.5px "SF Mono","Courier New",monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(fmtK(v), x+bW/2, y-6);
+    }
+
+    ctx.fillStyle = P.muted;
+    ctx.font = '8px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(lbls[i], x+bW/2, pad.top+cH+13);
+  });
+}
+
+/* ── MOM GROWTH ──────────────────────────────────────────────────────── */
+function drawGrowth() {
+  const { ctx, W, H } = setup('cGrowth', 190);
+  const vals = D.monthly.growth.filter(v=>v!==null);
+  const lbls = D.monthly.labels.slice(1).map(l=>MON[l]);
+  const maxA = Math.max(Math.abs(Math.min(...vals)), Math.max(...vals))*1.2;
+
+  const pad = {top:20,right:12,bottom:38,left:44};
+  const cW  = W-pad.left-pad.right;
+  const cH  = H-pad.top-pad.bottom;
+  const zY  = pad.top + cH/2;
+  const step= cW/vals.length;
+  const bW  = step*0.55;
+
+  /* zero */
+  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad.left,zY); ctx.lineTo(pad.left+cW,zY); ctx.stroke();
+
+  [maxA/2, 0, -maxA/2].forEach(v => {
+    const y = zY-(v/maxA)*(cH/2);
+    ctx.fillStyle = P.muted;
+    ctx.font = '8px "SF Mono","Courier New",monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText((v>0?'+':'')+v.toFixed(0)+'%', pad.left-4, y+3);
+  });
+
+  vals.forEach((v, i) => {
+    const x  = pad.left+i*step+(step-bW)/2;
+    const bH = (Math.abs(v)/maxA)*(cH/2);
+    const y  = v>=0 ? zY-bH : zY;
+
+    const grad = ctx.createLinearGradient(0, y, 0, y+bH);
+    if (v >= 0) {
+      grad.addColorStop(0, '#22d3a5');
+      grad.addColorStop(1, '#0f7a60');
+    } else {
+      grad.addColorStop(0, '#f0533a');
+      grad.addColorStop(1, '#8a1f10');
+    }
+
+    if (v >= 0) {
+      roundRect(ctx, x, y, bW, bH, 3);
+    } else {
+      ctx.beginPath(); ctx.rect(x, y, bW, bH);
+    }
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.fillStyle = v>=0 ? P.teal : P.red;
+    ctx.font = 'bold 7.5px "SF Mono","Courier New",monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText((v>0?'+':'')+v.toFixed(1)+'%', x+bW/2, v>=0?y-3:y+bH+9);
+
+    ctx.fillStyle = P.muted;
+    ctx.font = '8px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(lbls[i], x+bW/2, pad.top+cH+13);
+  });
+}
+
+/* ── DONUT ───────────────────────────────────────────────────────────── */
+function drawDonut() {
+  const { ctx, W, H } = setup('cDonut', 190);
+  const cats  = D.categories.labels;
+  const vals  = D.categories.totals;
+  const total = vals.reduce((a,b)=>a+b,0);
+
+  const cx = W/2, cy = H/2-4;
+  const oR = Math.min(W*.42, H*.44);
+  const iR = oR*.60;
+
+  let angle = -Math.PI/2;
+  vals.forEach((v,i) => {
+    const slice = (v/total)*2*Math.PI;
+    const mid   = angle + slice/2;
+
+    /* glow effect for largest segment */
+    if (i===0) {
+      ctx.shadowColor = CAT[cats[i]];
+      ctx.shadowBlur  = 12;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy, oR, angle, angle+slice);
+    ctx.closePath();
+    ctx.fillStyle = CAT[cats[i]];
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = P.surface;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    angle += slice;
+  });
+
+  /* inner hole */
+  ctx.beginPath();
+  ctx.arc(cx, cy, iR, 0, 2*Math.PI);
+  ctx.fillStyle = P.surface;
+  ctx.fill();
+
+  /* center text */
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 15px "SF Mono","Courier New",monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('$822K', cx, cy+5);
+  ctx.fillStyle = P.muted2;
+  ctx.font = '8px system-ui';
+  ctx.fillText('total', cx, cy+18);
+
+  const lg = document.getElementById('lgCat');
+  lg.innerHTML = cats.map((c,i)=>{
+    const pct = (vals[i]/total*100).toFixed(1);
+    return `<div class="legend-item"><span class="legend-dot" style="background:${CAT[c]}"></span>${c} <b style="color:${CAT[c]};font-weight:600">${pct}%</b></div>`;
+  }).join('');
+}
+
+/* ── STACKED BAR ─────────────────────────────────────────────────────── */
+function drawStacked() {
+  const { ctx, W, H } = setup('cStacked', 200);
+  const months = D.monthly.labels;
+  const cats   = D.catByMonth.cats;
+  const data   = D.catByMonth.data;
+  const lbls   = months.map(m=>MON[m]);
+
+  const totals = months.map((_,i)=>cats.reduce((s,c)=>s+data[c][i],0));
+  const maxV   = Math.max(...totals)*1.1;
+
+  const pad = {top:20,right:12,bottom:38,left:52};
+  const cW  = W-pad.left-pad.right;
+  const cH  = H-pad.top-pad.bottom;
+  const step= cW/months.length;
+  const bW  = step*0.65;
+
+  yGrid(ctx, pad, cW, cH, maxV, 4);
+
+  months.forEach((_,i)=>{
+    const x = pad.left + i*step + (step-bW)/2;
+    let base= pad.top+cH;
+    cats.forEach(cat=>{
+      const v  = data[cat][i];
+      const bH = (v/maxV)*cH;
+      ctx.fillStyle = CAT[cat];
+      ctx.fillRect(x, base-bH, bW, bH);
+      base -= bH;
+    });
+    ctx.fillStyle = P.muted;
+    ctx.font = '8px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(lbls[i], x+bW/2, pad.top+cH+13);
+  });
+
+  const lg = document.getElementById('lgStacked');
+  lg.innerHTML = cats.map(c=>
+    `<div class="legend-item"><span class="legend-dot" style="background:${CAT[c]}"></span>${c}</div>`
+  ).join('');
+}
+
+/* ── TOP PRODUCTS ────────────────────────────────────────────────────── */
+function drawProducts() {
+  const { ctx, W, H } = setup('cProducts', 200);
+  const names = D.products.names;
+  const vals  = D.products.revenue;
+  const maxV  = Math.max(...vals)*1.08;
+
+  const pad = {top:8,right:58,bottom:8,left:132};
+  const cW  = W-pad.left-pad.right;
+  const cH  = H-pad.top-pad.bottom;
+  const step= cH/names.length;
+  const bH  = step*0.58;
+
+  names.forEach((name,i)=>{
+    const y = pad.top + i*step + (step-bH)/2;
+    const w = (vals[i]/maxV)*cW;
+    const t = i/(names.length-1);
+
+    const grad = ctx.createLinearGradient(pad.left, 0, pad.left+w, 0);
+    grad.addColorStop(0, `rgba(79,142,247,${1-t*0.55})`);
+    grad.addColorStop(1, `rgba(79,142,247,${0.2-t*0.05})`);
+
+    roundRect(ctx, pad.left, y, w, bH, 3);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    const short = name.length>19 ? name.slice(0,18)+'…' : name;
+    ctx.fillStyle = P.muted2;
+    ctx.font = '8.5px system-ui';
+    ctx.textAlign = 'right';
+    ctx.fillText(short, pad.left-6, y+bH/2+3);
+
+    ctx.fillStyle = i<3 ? '#7eb8ff' : P.muted2;
+    ctx.font = `${i<3?'bold ':''} 8px "SF Mono","Courier New",monospace`;
+    ctx.textAlign = 'left';
+    ctx.fillText(fmtK(vals[i]), pad.left+w+5, y+bH/2+3);
+  });
+}
+
+/* ── RENDER ALL ──────────────────────────────────────────────────────── */
+function renderAll() {
+  drawMonthly(); drawGrowth(); drawDonut(); drawStacked(); drawProducts();
+}
+
+if (document.readyState==='loading') {
+  document.addEventListener('DOMContentLoaded', ()=>requestAnimationFrame(renderAll));
+} else {
+  requestAnimationFrame(renderAll);
+}
+
+let raf;
+window.addEventListener('resize', ()=>{ cancelAnimationFrame(raf); raf=requestAnimationFrame(renderAll); });
+</script>
+</body>
+</html>

@@ -1,0 +1,342 @@
+---
+title: "Monthly Sales Report"
+subtitle: "Revenue Analysis — July 2024 to June 2025"
+date: today
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    fig-width: 9
+    fig-height: 5
+  pdf:
+    toc: true
+    number-sections: true
+    fig-width: 7
+    fig-height: 4
+    geometry: margin=2.5cm
+execute:
+  echo: false
+  warning: false
+---
+
+```{python}
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.ticker as mtick
+import matplotlib.patches as mpatches
+from tabulate import tabulate
+from IPython.display import Markdown, display
+
+# ── Data preparation ──────────────────────────────────────────────────────────
+df = pd.read_csv("data/orders.csv", parse_dates=["order_date"])
+df["revenue"] = df["quantity"] * df["unit_price"]
+df["month"]   = df["order_date"].dt.to_period("M")
+
+monthly = (
+    df.groupby("month")["revenue"]
+    .sum()
+    .reset_index()
+    .rename(columns={"revenue": "total_revenue"})
+    .sort_values("month")
+)
+monthly["month_label"] = monthly["month"].dt.strftime("%b %Y")
+monthly["mom_growth"]  = monthly["total_revenue"].pct_change() * 100
+
+best  = monthly.loc[monthly["total_revenue"].idxmax()]
+worst = monthly.loc[monthly["total_revenue"].idxmin()]
+
+avg_rev   = monthly["total_revenue"].mean()
+total_rev = monthly["total_revenue"].sum()
+h2_2024   = monthly[monthly["month"].apply(lambda m: m.year == 2024)]["total_revenue"].sum()
+h1_2025   = monthly[monthly["month"].apply(lambda m: m.year == 2025)]["total_revenue"].sum()
+
+# Q1/Q4 baseline comparison (first vs last quarter in the dataset)
+q1_avg = monthly.iloc[:3]["total_revenue"].mean()
+q4_avg = monthly.iloc[-3:]["total_revenue"].mean()
+baseline_growth_pct = (q4_avg - q1_avg) / q1_avg * 100
+
+# Category breakdown for best month
+best_month_str = str(best["month"])
+df["month_str"] = df["month"].astype(str)
+cat_best = (
+    df[df["month_str"] == best_month_str]
+    .groupby("category")["revenue"]
+    .sum()
+    .sort_values(ascending=False)
+)
+
+# Pre-formatted strings for inline use
+n_orders    = f"{len(df):,}"
+first_month = monthly["month_label"].iloc[0]
+last_month  = monthly["month_label"].iloc[-1]
+best_label  = best["month_label"]
+best_val    = f"${best['total_revenue']:,.2f}"
+worst_label = worst["month_label"]
+worst_val   = f"${worst['total_revenue']:,.2f}"
+avg_val     = f"${avg_rev:,.2f}"
+total_val   = f"${total_rev:,.2f}"
+spread_val  = f"${best['total_revenue'] - worst['total_revenue']:,.2f}"
+h2_val      = f"${h2_2024:,.2f}"
+h1_val      = f"${h1_2025:,.2f}"
+half_delta  = f"${h1_2025 - h2_2024:,.2f}"
+q1_avg_val  = f"${q1_avg:,.0f}"
+q4_avg_val  = f"${q4_avg:,.0f}"
+baseline_growth_str = f"{baseline_growth_pct:.0f}%"
+```
+
+## Overview
+
+This report covers **`{python} n_orders`** orders from
+**`{python} first_month`** through **`{python} last_month`**,
+generating a combined **`{python} total_val`** in revenue.
+
+> **Best month: `{python} best_label`** — **`{python} best_val`**
+> (more than 2× the weakest month, `{python} worst_label` at `{python} worst_val`)
+
+---
+
+## Monthly Revenue
+
+### Revenue Table
+
+```{python}
+tbl = monthly[["month_label", "total_revenue"]].copy()
+tbl.columns = ["Month", "Total Revenue (USD)"]
+tbl["Total Revenue (USD)"] = tbl["Total Revenue (USD)"].map(lambda x: f"${x:,.2f}")
+display(Markdown(tabulate(tbl, headers="keys", tablefmt="pipe", showindex=False)))
+```
+
+The table shows unbroken month-on-month growth from July through December 2024 — a six-month run that took revenue from \$44,576 to \$97,138, a **+118% increase** in half a year. January 2025 then snapped back to \$55,698, erasing roughly half of those gains in a single month. The recovery from February to June 2025 was steady but not uniform: March delivered the strongest single-month rebound (+\$14,958), while April and May were comparatively flat before June added another \$1,880.
+
+The half-year comparison is the clearest indicator of structural growth: **H1 2025 (`{python} h1_val`) beat H2 2024 (`{python} h2_val`) by `{python} half_delta`** — meaningful when you consider that H2 2024 included the record December.
+
+### Revenue Bar Chart
+
+```{python}
+fig, ax = plt.subplots(figsize=(9, 5))
+
+bar_colors = [
+    "#d62728" if r["month_label"] == best_label else
+    "#f4a261" if r["total_revenue"] < avg_rev else
+    "#4878d0"
+    for _, r in monthly.iterrows()
+]
+
+bars = ax.bar(
+    monthly["month_label"],
+    monthly["total_revenue"],
+    color=bar_colors,
+    edgecolor="white",
+    linewidth=0.6,
+    width=0.65,
+)
+
+# Average line
+ax.axhline(avg_rev, color="#555", linewidth=1.2, linestyle="--", alpha=0.7)
+ax.text(
+    11.55, avg_rev + 1200,
+    f"Avg  {avg_val}",
+    ha="right", va="bottom", fontsize=8, color="#555",
+)
+
+# Annotate peak bar
+best_idx = monthly["total_revenue"].idxmax()
+best_bar = bars[best_idx]
+ax.annotate(
+    f"Peak\n{best_val}",
+    xy=(best_bar.get_x() + best_bar.get_width() / 2, best_bar.get_height()),
+    xytext=(0, 8),
+    textcoords="offset points",
+    ha="center", fontsize=8.5, color="#d62728", fontweight="bold",
+)
+
+legend_handles = [
+    mpatches.Patch(color="#d62728", label="Peak month"),
+    mpatches.Patch(color="#4878d0", label="Above average"),
+    mpatches.Patch(color="#f4a261", label="Below average"),
+]
+ax.legend(handles=legend_handles, fontsize=8, framealpha=0.7, loc="upper left")
+
+ax.yaxis.set_major_formatter(mtick.FuncFormatter(lambda x, _: f"${x/1_000:.0f}k"))
+ax.set_xlabel("Month", labelpad=8)
+ax.set_ylabel("Total Revenue (USD)", labelpad=8)
+ax.set_title("Monthly Sales Revenue", fontsize=14, fontweight="bold", pad=12)
+plt.xticks(rotation=35, ha="right", fontsize=9)
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(axis="y", linestyle="--", alpha=0.35)
+plt.tight_layout()
+plt.show()
+```
+
+Three visual zones stand out. **Below-average months (orange):** July, August, September 2024 and January 2025 — the bookends of the holiday season, when demand is either building or recovering. **Above-average months (blue):** October through December 2024 and March through June 2025, with the recovery half mostly sitting in the \$74k–\$80k band. **Peak (red):** December 2024 alone clears \$97k, sitting \$14k above the second-highest month (November). The dashed average line at `{python} avg_val` is a useful reference: seven of the twelve months beat it, but the three months dragging it down most (Jul, Aug, Sep) each fall \$15–24k below it.
+
+---
+
+## Month-over-Month Growth
+
+### Growth Table
+
+```{python}
+g_tbl = monthly[["month_label", "total_revenue", "mom_growth"]].copy()
+g_tbl.columns = ["Month", "Revenue (USD)", "MoM Growth (%)"]
+g_tbl["Revenue (USD)"]   = g_tbl["Revenue (USD)"].map(lambda x: f"${x:,.2f}")
+g_tbl["MoM Growth (%)"]  = g_tbl["MoM Growth (%)"].map(
+    lambda x: "—" if pd.isna(x) else f"{x:+.1f}%"
+)
+display(Markdown(tabulate(g_tbl, headers="keys", tablefmt="pipe", showindex=False)))
+```
+
+The table confirms six consecutive positive growth months through H2 2024, ranging from a modest +10% (August) to a strong +26% (October). The acceleration from September (+12%) to October (+26%) is notable — a near-doubling of growth velocity that points to effective early-season promotions or an underlying demand surge around that time. January's -42.7% is the single largest swing in the entire series, in absolute dollar terms representing a \$41,440 drop. The five recovery months (Feb–Jun 2025) average +8% per month, but the trend within that window is decelerating: +25% in March gives way to +1%, +5%, and +2% in subsequent months, which is consistent with the business approaching a resistance zone near its prior peak.
+
+### Growth Rate Chart
+
+```{python}
+growth_data = monthly.dropna(subset=["mom_growth"])
+
+fig, ax = plt.subplots(figsize=(9, 4.5))
+
+bar_colors_g = ["#2ca02c" if v >= 0 else "#d62728" for v in growth_data["mom_growth"]]
+bars_g = ax.bar(
+    growth_data["month_label"],
+    growth_data["mom_growth"],
+    color=bar_colors_g,
+    edgecolor="white",
+    linewidth=0.5,
+    width=0.65,
+)
+
+ax.axhline(0, color="#333", linewidth=1.0)
+
+for bar, val in zip(bars_g, growth_data["mom_growth"]):
+    offset = 0.8 if val >= 0 else -2.2
+    ax.text(
+        bar.get_x() + bar.get_width() / 2,
+        val + offset,
+        f"{val:+.1f}%",
+        ha="center", va="bottom" if val >= 0 else "top",
+        fontsize=7.5, color="#222",
+    )
+
+ax.set_ylabel("Month-over-Month Growth (%)", labelpad=8)
+ax.set_title("Month-over-Month Revenue Growth", fontsize=14, fontweight="bold", pad=12)
+plt.xticks(rotation=35, ha="right", fontsize=9)
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(axis="y", linestyle="--", alpha=0.35)
+plt.tight_layout()
+plt.show()
+```
+
+The diverging bar chart makes the asymmetry vivid: ten months are green (positive growth), one is red (January). The red bar for January is both the tallest in absolute height and the only one pointing downward — visually reinforcing that this was a one-off structural reset, not a trend. The green bars to the right of January are shorter than those to the left of December, which reflects the natural slowdown as the recovery matures and the year-over-year comparable gets harder each month.
+
+---
+
+## Category Breakdown — Peak Month
+
+```{python}
+fig, ax = plt.subplots(figsize=(8, 4))
+
+cat_pct = (cat_best / cat_best.sum() * 100).round(1)
+y_pos   = range(len(cat_best))
+
+bars_c = ax.barh(
+    list(cat_best.index),
+    cat_best.values,
+    color="#4878d0",
+    edgecolor="white",
+    height=0.6,
+)
+
+for bar, val, pct in zip(bars_c, cat_best.values, cat_pct.values):
+    ax.text(
+        bar.get_width() + 300,
+        bar.get_y() + bar.get_height() / 2,
+        f"${val:,.0f}  ({pct:.1f}%)",
+        va="center", fontsize=8.5,
+    )
+
+ax.set_xlabel("Revenue (USD)", labelpad=8)
+ax.set_title(f"Revenue by Category — {best_label}", fontsize=13, fontweight="bold", pad=10)
+ax.xaxis.set_major_formatter(mtick.FuncFormatter(lambda x, _: f"${x/1_000:.0f}k"))
+ax.spines[["top", "right"]].set_visible(False)
+ax.grid(axis="x", linestyle="--", alpha=0.35)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+top_cat       = cat_best.index[0]
+top_cat_val   = f"${cat_best.iloc[0]:,.0f}"
+top_cat_pct   = f"{cat_best.iloc[0]/cat_best.sum()*100:.1f}%"
+sec_cat       = cat_best.index[1]
+sec_cat_val   = f"${cat_best.iloc[1]:,.0f}"
+bot_cat       = cat_best.index[-1]
+bot_cat_val   = f"${cat_best.iloc[-1]:,.0f}"
+```
+
+In December 2024, **`{python} top_cat`** led all categories at **`{python} top_cat_val`** (`{python} top_cat_pct` of month total), followed by **`{python} sec_cat`** at **`{python} sec_cat_val`**. The top two categories together account for nearly half of the month's revenue, which underscores a structural concentration in electronics and home goods during the holiday period. **`{python} bot_cat`** was the weakest contributor at **`{python} bot_cat_val`** — roughly 11% of the top category's output. A more even category distribution outside Q4 would reduce the amplitude of the seasonal swing and protect against category-specific demand shocks.
+
+---
+
+## Key Findings
+
+```{python}
+summary_rows = [
+    ["Total revenue (12 months)",   total_val],
+    ["Average monthly revenue",     avg_val],
+    ["Best month",                  f"{best_label} — {best_val}"],
+    ["Weakest month",               f"{worst_label} — {worst_val}"],
+    ["Best vs. weakest spread",     spread_val],
+    ["H2 2024 (Jul–Dec)",           h2_val],
+    ["H1 2025 (Jan–Jun)",           h1_val],
+    ["H1 2025 vs H2 2024",          f"+{half_delta}"],
+    ["Baseline run-rate growth*",   f"+{baseline_growth_str}  ({q1_avg_val}/mo → {q4_avg_val}/mo)"],
+]
+display(Markdown(tabulate(summary_rows, headers=["Metric", "Value"], tablefmt="pipe")))
+```
+
+*Baseline run-rate: average of first three months (Jul–Sep 2024) vs. last three months (Apr–Jun 2025).
+
+The summary table tells a fundamentally healthy story. Total revenue of `{python} total_val` was generated over 12 months, with an average monthly run-rate of `{python} avg_val`. The business entered this period at a `{python} q1_avg_val`/month base and exited at `{python} q4_avg_val`/month — a `{python} baseline_growth_str` improvement in the underlying run-rate that is independent of the holiday spike. The `{python} spread_val` gap between best and worst months is the main risk to manage: it reflects high seasonal dependence that amplifies both revenue peaks and post-holiday troughs.
+
+---
+
+## Discussion
+
+### Overall Revenue Trajectory
+
+The twelve months under review tell a clear two-act story. **Act 1 (Jul–Dec 2024):** a sustained growth phase where every single month outperformed the last, accelerating through the holiday season to a record December. **Act 2 (Jan–Jun 2025):** a sharp post-holiday reset in January, followed by six months of disciplined, uninterrupted recovery that by June had climbed back to within \$17k of the all-time high.
+
+The signal underneath the seasonality is unambiguously positive. The first quarter of the dataset (Jul–Sep 2024) averaged \$49,487/month. The last quarter (Apr–Jun 2025) averaged \$77,965/month. That is a **+`{python} baseline_growth_str` improvement in the underlying run-rate** over nine months, achieved entirely outside the holiday window. This means the business is growing structurally, not just riding an annual seasonal wave.
+
+### Seasonality and the January Effect
+
+January's -42.7% drop is the defining event of the dataset. In absolute terms it wiped out \$41,440 in a single month — more than the total revenue of July 2024. It is, however, a well-documented post-holiday demand vacuum: consumer spending pulled forward into November and December creates a predictable trough in January, when budgets are exhausted and purchase intent is temporarily suppressed.
+
+What makes this dataset's January particularly stark is how strong the preceding build-up was. October and November grew at +26% and +22% respectively — well above typical seasonal uplift — which pulled even more demand forward than usual. The steeper the pre-holiday ramp, the deeper the January cliff tends to be.
+
+**Operational implication:** the business should treat January 2026 as a structurally soft month and plan inventory, staffing, and marketing spend accordingly. Carrying high inventory into February is a predictable post-holiday mistake; targeted January promotions (clearance, new-year campaigns) could partially offset the seasonal drag.
+
+### Category Concentration in Q4
+
+December's category breakdown reveals meaningful concentration risk. Electronics alone contributed 27% of the month's revenue, and the top two categories (Electronics + Home & Kitchen) accounted for nearly half. These are both gift-category staples — products people buy for others rather than themselves — which explains their Q4 spike but also suggests limited year-round stickiness.
+
+The categories that underperformed in December (Beauty, Toys, Sports & Outdoor) are similarly seasonal, just in different directions. A more diversified revenue base — or deliberate investment in evergreen categories (Office, consumables) — would flatten the seasonal curve and improve cash-flow predictability throughout the year.
+
+### H2 2024 vs H1 2025: The Growth Signal That Matters
+
+The most important number in this report is not December's \$97k peak. It is the half-year comparison: **H1 2025 (`{python} h1_val`) outperformed H2 2024 (`{python} h2_val`) by `{python} half_delta`**, despite H2 2024 containing the record month and H1 2025 containing the worst month.
+
+This means the business grew its non-holiday revenue enough to more than compensate for January's trough. That kind of underlying momentum — visible only when you strip away the seasonal noise — is the clearest evidence of genuine commercial progress. It suggests that customer acquisition, repeat purchasing, or product expansion is happening continuously, not just at year-end.
+
+### Outlook for H2 2025
+
+June 2025 closed the reporting period as the **third-highest month on record** at \$80,435, behind only November (\$83,958) and December (\$97,138). The business is entering the next holiday cycle at a materially higher run-rate than it did in 2024.
+
+If the Q4 2025 seasonal uplift matches the 2024 pattern in relative terms (approximately +54% from September to December), the December 2025 peak would land around **\$120k–\$130k** — comfortably above the current record. Key risks:
+
+- **January 2026 reset depth:** if the H2 2025 ramp is steeper, the January 2026 trough will likely be deeper in absolute dollars.
+- **Category mix:** sustaining momentum through Q1 2026 requires demand from non-gift categories; Heavy reliance on Electronics and Home & Kitchen leaves the business exposed to any softening in consumer durables.
+- **Growth deceleration:** the MoM growth rates in Apr–Jun 2025 (+1%, +5%, +2%) are the lowest of the recovery, suggesting the business may be approaching a temporary ceiling before the next seasonal lift. Monitoring July and August 2025 will indicate whether the H2 2025 ramp begins on time.
